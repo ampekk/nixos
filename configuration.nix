@@ -248,6 +248,8 @@
     git
     gh
     nano
+    icu.dev
+    icu
 
     # OrcaSlicer
     orca-slicer
@@ -277,6 +279,7 @@
     # Gaming
     umu-launcher # `umu-run` — Proton launches outside Steam
     mangohud # overlay (configure in ~/.config/MangoHud)
+    heroic
 
     # Disk / image management
     gnome-disk-utility # GNOME Disks
