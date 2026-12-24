@@ -32,7 +32,14 @@
   };
   # Ryzen temperature sensor for lm-sensors / btop.
   boot.kernelModules = [ "k10temp" ];
-
+  # ---------------------------------------------------------------------------
+  # Custom Mounts
+  # ---------------------------------------------------------------------------
+  fileSystems."/home/ampekk/Drive" = {
+  device = "/dev/disk/by-uuid/e9a7b435-cbd7-5edf-604e-ed9781bcb475";
+  fsType = "btrfs";            # or "ext4", "vfat", etc. — must match TYPE above
+  options = [ "nofail" ];      # nofail: boot continues if this disk is absent
+  };
   # ---------------------------------------------------------------------------
   # Networking / locale / time
   # ---------------------------------------------------------------------------
@@ -245,6 +252,9 @@
     # OrcaSlicer
     orca-slicer
 
+    #VSCode
+    vscode
+
     # OpenCode: desktop client (Electron) + CLI sharing one config
     opencode-desktop
     opencode
@@ -299,6 +309,15 @@
     # VAAPI changes) — test per-app after install before setting it globally.
     # See README.md "Deferred / known-open items".
     EDITOR = "nano";
+    # VS Code Copilot agent host: its bundled runtime dlopen()s bare-soname
+    # libssl.so.3/libcrypto.so.3 ("Copilot needs OpenSSL 3 ... then restart
+    # the agent host"). Neither fix that works on FHS distros helps here:
+    # programs.nix-ld.libraries already contains OpenSSL, but the runtime's
+    # interpreter is patched to the Nix glibc loader (which ignores
+    # NIX_LD_LIBRARY_PATH), and /run/current-system/sw/lib is not in that
+    # loader's search path. LD_LIBRARY_PATH is the search path it does use;
+    # the VS Code wrapper prefixes its own entry and preserves this one.
+    LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.openssl ];
     # NVIDIA VAAPI (see hardware.graphics above)
     LIBVA_DRIVER_NAME = "nvidia";
     NVD_BACKEND = "direct";

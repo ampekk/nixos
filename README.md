@@ -197,3 +197,14 @@ virsh list --all           # libvirtd alive (empty list is fine)
   try running via `appimage-run <file>` in a terminal for the real error.
 - **Flatpak app has no network/file access**: portal check —
   `xdg.portal.extraPortals` includes the KDE portal in this config.
+- **VS Code Copilot: "needs OpenSSL 3 … then restart the agent host"**:
+  Copilot's bundled runtime `dlopen()`s bare-soname `libssl.so.3` /
+  `libcrypto.so.3`. `programs.nix-ld.libraries` already has OpenSSL but
+  doesn't apply (runtime interpreter is patched to Nix glibc, which
+  ignores `NIX_LD_LIBRARY_PATH`), and `openssl` in `systemPackages`
+  alone wouldn't help either (`sw/lib` isn't in ld.so's search path).
+  The fix in `configuration.nix` is
+  `LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.openssl ]` in
+  `environment.sessionVariables` — don't remove it. After changing it,
+  fully quit and relaunch VS Code (restarting only the agent host keeps
+  the old environment).
