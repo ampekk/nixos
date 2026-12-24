@@ -1,0 +1,9 @@
+# Build results
+result
+result-*
+
+# Local VM experiments / editor noise
+*.qcow2
+.direnv/
+
+# NOTE: hardware-configuration.nix and flake.lock are intentionally tracked.

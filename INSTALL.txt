@@ -1,0 +1,198 @@
+================================================================================
+NIXOS INSTALL — Lenovo Legion (hostname: legion, user: ampekk)
+From the NixOS 26.11 minimal ISO, installing the config in this repo:
+    https://github.com/ampekk/nixos
+================================================================================
+
+READ THIS WHOLE FILE ONCE BEFORE RUNNING ANYTHING. It is safe to abort at
+any point before step 7 (nixos-install) — nothing is written to the target
+disk until then, except the partitioning you do yourself in step 3.
+
+--------------------------------------------------------------------------------
+0. BEFORE BOOTING THE ISO (firmware + preparation)
+--------------------------------------------------------------------------------
+[ ] Laptop plugged into AC power for the entire install.
+[ ] Lenovo BIOS / Vantage: Hybrid Mode = OFF (dGPU only). The whole NVIDIA
+    config assumes NO AMD iGPU is visible. If it is ON, turn it OFF first.
+[ ] Secure Boot = OFF (systemd-boot in this config is unsigned).
+[ ] USB with the NixOS 26.11 *minimal* ISO (x86_64) prepared and verified.
+[ ] Backup of everything on the install disk exists and opens. Done?
+    The example commands in step 3 ERASE the chosen disk.
+[ ] You know (written down): target disk MODEL + SERIAL + SIZE, Wi-Fi
+    SSID + password (or an ethernet cable), and your future passwords
+    (store them in a password manager — they are NEVER put in this repo).
+
+--------------------------------------------------------------------------------
+1. BOOT THE ISO AND GET A NETWORK
+--------------------------------------------------------------------------------
+Boot the USB in UEFI mode. At the login prompt you are user `nixos`
+(or root shell via Ctrl-Alt-F3 if prompted). Everything below runs as
+root in the live environment; use `sudo` only if you are not root.
+
+Ethernet (usually automatic DHCP):
+    ip address            # check you got a 192.168.x.x / 10.x address
+    ping -c2 cache.nixos.org
+
+Wi-Fi (Intel AX200) instead:
+    nmcli device wifi list
+    nmcli device wifi connect "YOUR_SSID" password "YOUR_PASSWORD"
+
+Keyboard: the live env defaults to US layout. If you need Polish keys
+to type passwords/paths, switch the console layout first, e.g.:
+    loadkeys pl
+
+--------------------------------------------------------------------------------
+2. FETCH THIS REPO (reference copy — do not install from here yet)
+--------------------------------------------------------------------------------
+    cd /root
+    git clone https://github.com/ampekk/nixos.git nixos
+    less /root/nixos/INSTALL.txt     # <- you are reading this file
+
+If ping/git work, the network is good enough for the install too
+(the build downloads packages; first build takes a while).
+
+--------------------------------------------------------------------------------
+3. PARTITION + MOUNT  *** DESTRUCTIVE — CHECK THE DISK THREE TIMES ***
+--------------------------------------------------------------------------------
+There are TWO NVMe drives in this machine:
+  * SK hynix BC511
+  * Phison PS5013-E13
+The install disk is whichever one YOU chose. Identify it by MODEL,
+SERIAL and SIZE — never by guessing the device name:
+
+    lsblk -o NAME,MODEL,SERIAL,SIZE,TYPE,MOUNTPOINTS
+
+Compare against the serial you wrote down in step 0. Then set it once:
+
+    export DISK=/dev/nvmeXn1     # <-- REPLACE with YOUR disk, e.g. nvme0n1
+    lsblk "$DISK"                # verify AGAIN: model/serial/size above
+
+Example layout (adjust freely — sizes/labels/filesystem are your choice;
+only the two mount points in step 3e are required by this config):
+
+    parted "$DISK" mklabel gpt
+    parted "$DISK" mkpart ESP fat32 1MiB 1025MiB
+    parted "$DISK" set 1 esp on
+    parted "$DISK" mkpart ROOT btrfs 1025MiB 100%
+    sleep 2
+
+    mkfs.fat -F 32 -n BOOT "${DISK}p1"
+    mkfs.btrfs -f -L nixos-root "${DISK}p2"
+
+    # Btrfs, single @ subvolume (the layout this config was planned for):
+    mount "${DISK}p2" /mnt
+    btrfs subvolume create /mnt/@
+    umount /mnt
+    mount -o subvol=@,compress=zstd "${DISK}p2" /mnt
+
+    # ...or ext4 instead of btrfs: just `mount "${DISK}p2" /mnt`.
+
+3e. REQUIRED mounts (generated hardware config will capture these UUIDs):
+    mkdir -p /mnt/boot
+    mount "${DISK}p1" /mnt/boot        # ESP MUST be at /boot for systemd-boot
+
+    lsblk -o NAME,SIZE,MOUNTPOINTS "$DISK"
+    findmnt /mnt ; findmnt /mnt/boot   # verify before continuing!
+
+--------------------------------------------------------------------------------
+4. GENERATE THE HARDWARE CONFIG AND PLACE THE REPO AT /mnt/etc/nixos
+--------------------------------------------------------------------------------
+nixos-generate-config writes into /mnt/etc/nixos — which is exactly
+where this repo must end up as the live config. Sequence matters:
+
+    nixos-generate-config --root /mnt
+    cp /mnt/etc/nixos/hardware-configuration.nix /root/hardware-configuration.nix
+    rm -rf /mnt/etc/nixos
+    mv /root/nixos /mnt/etc/nixos
+    cp /root/hardware-configuration.nix /mnt/etc/nixos/hardware-configuration.nix
+
+Check the generated file (boot filesystem, root UUID, AMD microcode line):
+    cat /mnt/etc/nixos/hardware-configuration.nix
+
+--------------------------------------------------------------------------------
+5. PRE-CHECK THE BUILD (do not skip — catches config errors safely)
+--------------------------------------------------------------------------------
+    export NIX_CONFIG="experimental-features = nix-command flakes"
+    cd /mnt/etc/nixos
+    nixos-rebuild build --flake /mnt/etc/nixos#legion
+
+This evaluates the full config and builds the system *without*
+installing it. Fix any errors here (e.g. re-check the NVIDIA/Hybrid
+Mode assumption) and re-run until it succeeds. Needs network + time
+on first run (downloads from cache.nixos.org).
+
+--------------------------------------------------------------------------------
+6. (already done above if step 5 passed)
+--------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+7. INSTALL
+--------------------------------------------------------------------------------
+    nixos-install --flake /mnt/etc/nixos#legion --root /mnt
+
+It prompts for the root password — set a real one (password manager!).
+Wait for "copying..." / completion. Do NOT reboot yet: step 8 first,
+otherwise the ampekk account has no password and you are locked out
+of the graphical login (root TTY login would still work).
+
+--------------------------------------------------------------------------------
+8. SET THE USER PASSWORD  *** BEFORE REBOOT ***
+--------------------------------------------------------------------------------
+    nixos-enter --root /mnt
+    passwd ampekk
+    passwd root        # optional: change/confirm root password
+    exit
+
+--------------------------------------------------------------------------------
+9. REBOOT TO THE INSTALLED SYSTEM
+--------------------------------------------------------------------------------
+    sync
+    reboot
+
+When the machine powers off / shows the firmware boot menu, REMOVE
+the USB stick, then boot the NVMe disk ("Linux Boot Manager" entry).
+If it boots the ISO again, USB is still first — shut down, remove it,
+power on and pick the internal disk in the firmware boot menu.
+
+Log in as `ampekk` (SDDM → Plasma, Wayland session by default).
+
+--------------------------------------------------------------------------------
+10. FIRST-BOOT CHECKS
+--------------------------------------------------------------------------------
+    nvidia-smi                       # RTX 2060 visible, driver loaded
+    lspci | grep -i vga              # ONLY the NVIDIA should be listed
+    nmcli device status              # AX200 Wi-Fi/ethernet connected
+    flatpak remotes                  # expect: flathub
+    sensors                          # CPU temps (k10temp/lm-sensors)
+
+--------------------------------------------------------------------------------
+11. COMMIT THE GENERATED FILES BACK TO GITHUB (once, after first boot)
+--------------------------------------------------------------------------------
+So the next clone is complete and identical to what is installed:
+
+    cd /etc/nixos
+    git status
+    git add hardware-configuration.nix flake.lock
+    git commit -m "Add generated hardware-configuration for legion"
+    gh auth login                    # follow prompts (device code flow)
+    git push
+
+(The clone is public/read-only without auth; `gh` is installed on the
+system for exactly this.)
+
+--------------------------------------------------------------------------------
+12. EVERYDAY REBUILDS FROM NOW ON
+--------------------------------------------------------------------------------
+    cd /etc/nixos
+    git pull
+    sudo nixos-rebuild switch --flake .#legion
+    # or simply:  nh os switch
+
+Bad generation? Pick the previous entry in the systemd-boot menu at
+startup, or run:  sudo nixos-rebuild switch --rollback
+
+================================================================================
+END. If anything above failed, stop and fix it at that step — steps 5
+(build) and 3e (findmnt verification) exist so mistakes happen BEFORE
+nixos-install writes the bootloader to disk.
+================================================================================
