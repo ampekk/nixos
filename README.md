@@ -154,6 +154,15 @@ don't add restic/borg jobs without asking.
   (Chrome flags, `vainfo`) is a post-install test, not config-complete.
 - **Dual-boot**: config assumes single-boot NixOS. If Windows stays on
   the second NVMe, its boot entry needs manual handling.
+- **Electron/Chromium native Wayland (optional trial)**: nixpkgs wrappers
+  (e.g. `opencode-desktop`, Chrome) honor `NIXOS_OZONE_WAYLAND=1` to run
+  natively on Wayland instead of XWayland (sharper at fractional scaling).
+  Downsides are app-specific: screen-share portal picker bugs in some
+  Electron apps, server-side decoration differences, VAAPI path changes,
+  and — if set globally — it flips *every* wrapped Electron app at once.
+  Deliberately **not** set globally in `configuration.nix` yet. Post-install
+  test first per app (`NIXOS_OZONE_WAYLAND=1 opencode-desktop`); only if
+  it behaves, add `environment.sessionVariables.NIXOS_OZONE_WAYLAND = "1";`.
 
 ## Post-install verification checklist
 

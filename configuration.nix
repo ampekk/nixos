@@ -265,6 +265,11 @@
   ];
 
   environment.sessionVariables = {
+    # NOTE (deferred): NIXOS_OZONE_WAYLAND=1 would make wrapped Electron/
+    # Chromium apps (opencode-desktop, Chrome) run native-Wayland instead of
+    # XWayland. App-specific downsides exist (screen-share picker, decorations,
+    # VAAPI changes) — test per-app after install before setting it globally.
+    # See README.md "Deferred / known-open items".
     EDITOR = "nano";
     # NVIDIA VAAPI (see hardware.graphics above)
     LIBVA_DRIVER_NAME = "nvidia";
