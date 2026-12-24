@@ -117,8 +117,10 @@ re-check before assuming they still hold after a channel upgrade:
 ## Software/service summary (all owner-approved, Dec 2026)
 
 KDE Plasma 6 + SDDM; KDE app set (Dolphin, Konsole, Kate, Gwenview,
-Okular, Spectacles, Ark, Partition Manager, Filelight, KDE Connect,
-KCalc); Steam + GameMode + MangoHud + controllers; Google Chrome;
+Okular, Spectacle, Ark, Partition Manager, Filelight, KDE Connect,
+KCalc); **kde-material-you-colors** (Material You themes generated from
+the wallpaper — add its Plasma widget to the desktop and enable
+autostart after install); Steam + GameMode + MangoHud + controllers; Google Chrome;
 `umu-launcher`; GNOME Disks (needs `udisks2`); Gear Lever + AppImage
 binfmt; Flatpak (enabled on purpose, Flathub pre-registered); `btop`,
 `fastfetch`, `nh`, `git`, `gh`, **nano** (owner dislikes vim/neovim —

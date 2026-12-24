@@ -253,6 +253,11 @@
     kdePackages.filelight
     kdePackages.kdeconnect-kde
     kdePackages.kcalc
+
+    # Material You colors from the current wallpaper (Plasma widget +
+    # CLI in one package; add the widget to the desktop after install and
+    # enable its autostart option so themes follow wallpaper changes)
+    kde-material-you-colors
   ];
 
   environment.sessionVariables = {
