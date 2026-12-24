@@ -91,6 +91,10 @@ re-check before assuming they still hold after a channel upgrade:
 - `services.flatpak.remotes` **does not exist** (26.11 and master) →
   Flathub is registered via a `systemd.services.flatpak-repo` oneshot
   service in `configuration.nix`. Replace if the option ever lands.
+  The retry loop in that unit is load-bearing: `nm-online -s` fires
+  before DHCP/DNS are usable (first boot: DNS failure 2s before eno1
+  got its IPv4), so a single attempt left the unit failed and Flathub
+  absent. Don't simplify it back to one `remote-add` call.
 - AppImage manager attr is **`gearlever`** (no hyphen): `pkgs.gearlever`.
 - `umu-run` is provided by **`pkgs.umu-launcher`**.
 - Nerd Font attr is **`pkgs.nerd-fonts.jetbrains-mono`** (set-valued
@@ -123,7 +127,7 @@ the wallpaper — add its Plasma widget to the desktop and enable
 autostart after install); Steam + GameMode + MangoHud + controllers; Google Chrome;
 `umu-launcher`; GNOME Disks (needs `udisks2`); Gear Lever + AppImage
 binfmt; OpenCode desktop client + CLI; Flatpak (enabled on purpose, Flathub pre-registered); `btop`,
-`fastfetch`, `nh`, `git`, `gh`, **nano** (owner dislikes vim/neovim —
+`fastfetch`, `lm_sensors` (`sensors` CLI for k10temp/NVMe temps), `nh`, `git`, `gh`, **nano** (owner dislikes vim/neovim —
 do not add them as the default editor), `wget`, `pciutils`, `usbutils`.
 
 Services: NetworkManager, PipeWire (+rtkit), Bluetooth, CUPS printing

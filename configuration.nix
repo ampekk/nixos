@@ -152,9 +152,32 @@
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    path = [ pkgs.flatpak ];
+    path = [
+      pkgs.flatpak
+      pkgs.coreutils # sleep / seq for the retry loop below
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
     script = ''
-      flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      # Retry loop is load-bearing: network-online.target / nm-online -s
+      # can fire before DHCP/DNS are actually usable. Observed at first
+      # boot (2026-12-24): unit ran at 11:19:51, failed with "Could not
+      # resolve hostname" at 11:19:52, and eno1 only got its IPv4 address
+      # at 11:19:54. With a single attempt and no Restart= the unit stayed
+      # failed forever and Flathub was never added. --system is explicit
+      # (this unit runs as root, so it adds the system-wide remote in
+      # /var/lib/flatpak that every user sees).
+      for attempt in $(seq 1 30); do
+        if flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; then
+          exit 0
+        fi
+        echo "flatpak-repo: attempt $attempt/30 failed, retrying in 5s" >&2
+        sleep 5
+      done
+      echo "flatpak-repo: giving up after 30 attempts; add it manually with: sudo flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo" >&2
+      exit 1
     '';
   };
 
@@ -219,6 +242,9 @@
     gh
     nano
 
+    # OrcaSlicer
+    orca-slicer
+
     # OpenCode: desktop client (Electron) + CLI sharing one config
     opencode-desktop
     opencode
@@ -226,7 +252,9 @@
     pciutils # lspci (hardware diagnostics from future agents)
     usbutils # lsusb
 
-    # System monitors / info
+    # System monitors / info (`sensors` CLI reads k10temp/NVMe hwmon;
+    # the kernel module alone does not provide the command)
+    lm_sensors
     btop
     fastfetch
 
