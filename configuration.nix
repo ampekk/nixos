@@ -250,6 +250,7 @@
     nano
     icu.dev
     icu
+    android-tools
 
     # OrcaSlicer
     orca-slicer
