@@ -122,7 +122,7 @@ KCalc); **kde-material-you-colors** (Material You themes generated from
 the wallpaper — add its Plasma widget to the desktop and enable
 autostart after install); Steam + GameMode + MangoHud + controllers; Google Chrome;
 `umu-launcher`; GNOME Disks (needs `udisks2`); Gear Lever + AppImage
-binfmt; Flatpak (enabled on purpose, Flathub pre-registered); `btop`,
+binfmt; OpenCode desktop client + CLI; Flatpak (enabled on purpose, Flathub pre-registered); `btop`,
 `fastfetch`, `nh`, `git`, `gh`, **nano** (owner dislikes vim/neovim —
 do not add them as the default editor), `wget`, `pciutils`, `usbutils`.
 

@@ -218,6 +218,10 @@
     git
     gh
     nano
+
+    # OpenCode: desktop client (Electron) + CLI sharing one config
+    opencode-desktop
+    opencode
     wget
     pciutils # lspci (hardware diagnostics from future agents)
     usbutils # lsusb
