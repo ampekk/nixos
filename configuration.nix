@@ -251,6 +251,7 @@
     icu.dev
     icu
     android-tools
+    peazip
 
     # OrcaSlicer
     orca-slicer
